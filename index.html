@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOL Outreach &amp; Campaign Tracker</title>
+  <style>
+    :root {
+      --navy: #192B42;
+      --teal: #145C74;
+      --text: #283545;
+      --muted: #55626F;
+      --border: #D4DEE4;
+      --bg: #F6F8FA;
+      --white: #FFFFFF;
+      --danger: #B42318;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 24px 16px; line-height: 1.45; }
+    .container { max-width: 1020px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 2px solid var(--border); }
+    header h1 { font-size: 1.45rem; color: var(--navy); }
+    header p { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; font-size: 0.84rem; font-weight: 600; padding: 8px 13px; border-radius: 6px; border: 1px solid var(--border); background: var(--white); color: var(--navy); cursor: pointer; }
+    button:hover { background: #EDF2F6; }
+    button.primary { background: var(--teal); color: var(--white); border-color: var(--teal); }
+    button.primary:hover { background: #0F4A5E; }
+    button.danger { color: var(--danger); border-color: #F3C6C2; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .kpi { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .kpi-label { font-size: 0.74rem; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+    .kpi-val { font-size: 1.4rem; font-weight: 700; color: var(--navy); margin-top: 4px; }
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+    .card h2 { font-size: 0.98rem; color: var(--navy); margin-bottom: 12px; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+    input, select { font: inherit; font-size: 0.88rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--white); color: var(--text); }
+    input:focus, select:focus { outline: none; border-color: var(--teal); }
+    .full { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th { text-align: left; font-size: 0.74rem; text-transform: uppercase; color: var(--muted); background: #F1F5F8; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 9px 10px; border-bottom: 1px solid #EAEFF3; vertical-align: middle; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: #E6F2F5; color: var(--teal); }
+    .badge.sale { background: #ECFDF3; color: #067647; }
+    .badge.expense { background: #FEF3F2; color: #B42318; }
+    .empty { text-align: center; padding: 28px; color: var(--muted); }
+    .status-msg { font-size: 0.82rem; color: var(--teal); font-weight: 500; }
+    .status-msg.err { color: var(--danger); }
+    .status-select { font-size: 0.78rem; font-weight: 600; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>KOL Outreach &amp; Campaign Tracker</h1>
+        <p>Web3 creator pipeline for X (Twitter) KOL outreach, status tracking, budget totals, and CSV export</p>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="loadSample()">Load Sample</button>
+        <button type="button" class="primary" onclick="exportCSV()">Export CSV</button>
+        <button type="button" class="danger" onclick="clearAll()">Clear All</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpis"></section>
+
+    <section class="card">
+      <h2>Add KOL to Pipeline</h2>
+      <form id="itemForm">
+        <div class="field">
+          <label for="handle">X Handle *</label>
+          <input id="handle" placeholder="@DeFiPulseIN" required />
+        </div>
+        <div class="field">
+          <label for="campaign">Campaign *</label>
+          <input id="campaign" placeholder="Bitget IBW 2026" required />
+        </div>
+        <div class="field">
+          <label for="followers">Followers</label>
+          <input id="followers" type="number" min="0" placeholder="45000" />
+        </div>
+        <div class="field">
+          <label for="fee">Agreed Fee (USD)</label>
+          <input id="fee" type="number" min="0" placeholder="350" />
+        </div>
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status">
+            <option value="Prospect">Prospect</option>
+            <option value="Pitched">Pitched</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Posted">Posted</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="deadline">Deadline</label>
+          <input id="deadline" type="date" />
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <label for="deliverable">Deliverable</label>
+          <input id="deliverable" placeholder="1 Thread + 2 Quote Tweets" />
+        </div>
+        <div class="full">
+          <button type="submit" class="primary">Add KOL</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <input id="search" placeholder="Search handle, campaign, or deliverable..." oninput="render()" />
+        <select id="filterStatus" onchange="render()">
+          <option value="ALL">All Statuses</option>
+          <option value="Prospect">Prospect</option>
+          <option value="Pitched">Pitched</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Posted">Posted</option>
+          <option value="Paid">Paid</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>KOL Handle</th>
+              <th>Campaign</th>
+              <th class="num">Followers</th>
+              <th>Deliverable</th>
+              <th>Deadline</th>
+              <th class="num">Fee ($)</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // STEP 1: DATA & CONFIG (Same pattern across all 3 apps)
+    // =========================================================
+    const STORAGE_KEY = "kol_tracker_v1";
+    const STATUSES = ["Prospect", "Pitched", "Confirmed", "Posted", "Paid"];
+
+    const SAMPLE = [
+      { id: "k1", handle: "@DeFiPulseIN",    campaign: "Bitget IBW 2026",          followers: 62000, fee: 450, status: "Posted",    deadline: "2026-11-01", deliverable: "Event Thread + Booth Shoutout" },
+      { id: "k2", handle: "@ChainSignals",   campaign: "Self Chain Mainnet",       followers: 38500, fee: 300, status: "Confirmed", deadline: "2026-12-30", deliverable: "Keyless Wallet Explainer" },
+      { id: "k3", handle: "@NumCreatorHub",  campaign: "Numbers Protocol Capture", followers: 49000, fee: 350, status: "Paid",      deadline: "2026-10-18", deliverable: "Provenance Walkthrough + AMA" },
+      { id: "k4", handle: "@AlphaDeskIndia", campaign: "Bitget IBW 2026",          followers: 85000, fee: 600, status: "Pitched",   deadline: "2027-01-12", deliverable: "2 Threads + Spaces Co-Host" }
+    ];
+
+    let items = loadData();
+
+    // =========================================================
+    // STEP 2: SAVE & LOAD (LocalStorage persistence)
+    // =========================================================
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [...SAMPLE];
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    // =========================================================
+    // STEP 3: RENDER UI (KPIs + Filtered Table)
+    // =========================================================
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function getFiltered() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const st = document.getElementById("filterStatus").value;
+      return items.filter(k => {
+        if (st !== "ALL" && k.status !== st) return false;
+        if (q && !`${k.handle} ${k.campaign} ${k.deliverable}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function render() {
+      const list = getFiltered();
+      const active = list.filter(k => ["Confirmed", "Posted", "Paid"].includes(k.status));
+      const spend = active.reduce((s, k) => s + k.fee, 0);
+      const reach = list.reduce((s, k) => s + k.followers, 0);
+
+      document.getElementById("kpis").innerHTML = `
+        <div class="kpi"><div class="kpi-label">KOLs in View</div><div class="kpi-val">${list.length}</div></div>
+        <div class="kpi"><div class="kpi-label">Confirmed / Live</div><div class="kpi-val">${active.length}</div></div>
+        <div class="kpi"><div class="kpi-label">Committed Spend</div><div class="kpi-val">$${spend.toLocaleString()}</div></div>
+        <div class="kpi"><div class="kpi-label">Combined Reach</div><div class="kpi-val">${(reach / 1000).toFixed(1)}K</div></div>
+      `;
+
+      const tbody = document.getElementById("tableBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty">No KOLs found. Add one above or click "Load Sample".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(k => `
+        <tr>
+          <td><strong>${esc(k.handle)}</strong></td>
+          <td>${esc(k.campaign)}</td>
+          <td class="num">${k.followers.toLocaleString()}</td>
+          <td>${esc(k.deliverable || "—")}</td>
+          <td style="white-space:nowrap;">${esc(k.deadline || "—")}</td>
+          <td class="num">$${k.fee.toLocaleString()}</td>
+          <td>
+            <select class="status-select" onchange="updateStatus('${k.id}', this.value)">
+              ${STATUSES.map(s => `<option value="${s}" ${k.status === s ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+          </td>
+          <td><button type="button" class="danger" onclick="deleteItem('${k.id}')">Del</button></td>
+        </tr>
+      `).join("");
+    }
+
+    // =========================================================
+    // STEP 4: ACTIONS (Add, Update Status, Delete, Export CSV)
+    // =========================================================
+    document.getElementById("itemForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const rawHandle = document.getElementById("handle").value.trim();
+      const record = {
+        id: "k-" + Date.now(),
+        handle: rawHandle.startsWith("@") ? rawHandle : "@" + rawHandle,
+        campaign: document.getElementById("campaign").value.trim(),
+        followers: Number(document.getElementById("followers").value) || 0,
+        fee: Number(document.getElementById("fee").value) || 0,
+        status: document.getElementById("status").value,
+        deadline: document.getElementById("deadline").value,
+        deliverable: document.getElementById("deliverable").value.trim()
+      };
+      items.unshift(record);
+      saveData();
+      render();
+      e.target.reset();
+    });
+
+    function updateStatus(id, newStatus) {
+      items = items.map(k => k.id === id ? { ...k, status: newStatus } : k);
+      saveData();
+      render();
+    }
+
+    function deleteItem(id) {
+      items = items.filter(x => x.id !== id);
+      saveData();
+      render();
+    }
+
+    function loadSample() {
+      items = [...SAMPLE];
+      saveData();
+      render();
+    }
+
+    function clearAll() {
+      items = [];
+      saveData();
+      render();
+    }
+
+    function exportCSV() {
+      const rows = getFiltered();
+      const headers = ["Handle", "Campaign", "Followers", "Fee_USD", "Status", "Deadline", "Deliverable"];
+      const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [
+        headers.join(","),
+        ...rows.map(k => [k.handle, k.campaign, k.followers, k.fee, k.status, k.deadline, k.deliverable].map(csvCell).join(","))
+      ].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "kol_pipeline.csv";
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
